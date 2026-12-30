@@ -8,7 +8,7 @@
 
 ## Option 1: Portable ZIP Package
 
-1. Extract `StretchCTL-1.0.0-win64.zip` to a folder of your choice, such as `C:\Tools\StretchCTL\`.
+1. Extract `StretchCTL-1.1.0-win64.zip` to a folder of your choice, such as `C:\Tools\StretchCTL\`.
 2. Add that folder to your user `PATH` environment variable (optional, recommended):
    ```powershell
    $oldPath = [Environment]::GetEnvironmentVariable("Path", "User")

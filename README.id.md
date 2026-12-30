@@ -10,12 +10,22 @@
 [![Language](https://img.shields.io/badge/C%2B%2B-17-00599C?style=flat-square)](CMakeLists.txt)
 [![Build](https://img.shields.io/badge/Build-CMake%20%7C%20Ninja-2F855A?style=flat-square)](BUILD.md)
 [![Runtime](https://img.shields.io/badge/Dependencies-Tanpa%20Runtime-4A5568?style=flat-square)](#persyaratan)
+[![Release](https://img.shields.io/github/v/release/lawiis/StretchCTL?style=flat-square&color=E05D44&label=Release)](https://github.com/lawiis/StretchCTL/releases/latest)
 
 </div>
 
 ---
 
 **StretchCTL** memudahkan Anda mengganti dan men-stretch seluruh resolusi desktop Windows (misalnya `1280x960` atau `1440x1080` di monitor `1920x1080`) langsung dari terminal, lengkap dengan backup otomatis dan rollback berwaktu agar layar tidak pernah tersangkut di mode yang error.
+
+## Unduh
+
+Ambil build standalone dari [rilis terbaru](https://github.com/lawiis/StretchCTL/releases/latest):
+
+1. Unduh `StretchCTL-1.1.0-win64.zip` dan ekstrak di mana saja (tanpa runtime tambahan).
+2. Tambahkan foldernya ke `PATH` — opsional, salin `stretchctl.exe` jadi `ctl.exe`
+   supaya panggilannya cukup `ctl` dari folder mana pun (lihat [INSTALL.md](INSTALL.md)).
+3. Jalankan `ctl` — langsung muncul daftar resolusi bernomor siap dipilih.
 
 ## Fitur Utama
 

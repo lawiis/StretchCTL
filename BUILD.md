@@ -47,8 +47,8 @@ ctest --test-dir build/release --output-on-failure
 ## Create Portable ZIP Package
 
 ```powershell
-mkdir dist\StretchCTL-1.0.0-win64 -Force
-copy build\release\stretchctl.exe dist\StretchCTL-1.0.0-win64\
-copy README.md, INSTALL.md, USAGE.md, BUILD.md, TROUBLESHOOTING.md dist\StretchCTL-1.0.0-win64\
-Compress-Archive -Path dist\StretchCTL-1.0.0-win64\* -DestinationPath dist\StretchCTL-1.0.0-win64.zip -Force
+mkdir dist\StretchCTL-1.1.0-win64 -Force
+copy build\release\stretchctl.exe dist\StretchCTL-1.1.0-win64\
+copy README.md, INSTALL.md, USAGE.md, BUILD.md, TROUBLESHOOTING.md dist\StretchCTL-1.1.0-win64\
+Compress-Archive -Path dist\StretchCTL-1.1.0-win64\* -DestinationPath dist\StretchCTL-1.1.0-win64.zip -Force
 ```

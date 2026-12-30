@@ -10,12 +10,22 @@
 [![Language](https://img.shields.io/badge/C%2B%2B-17-00599C?style=flat-square)](CMakeLists.txt)
 [![Build](https://img.shields.io/badge/Build-CMake%20%7C%20Ninja-2F855A?style=flat-square)](BUILD.md)
 [![Runtime](https://img.shields.io/badge/Dependencies-None%20(Standalone)-4A5568?style=flat-square)](#requirements)
+[![Release](https://img.shields.io/github/v/release/lawiis/StretchCTL?style=flat-square&color=E05D44&label=Release)](https://github.com/lawiis/StretchCTL/releases/latest)
 
 </div>
 
 ---
 
 **StretchCTL** lets you switch and stretch your entire Windows desktop resolution (such as `1280x960` or `1440x1080` on a `1920x1080` monitor) directly from the command line, with automatic snapshots and timed rollback safety so you never get stuck on a black screen.
+
+## Download
+
+Grab the standalone build from the [latest release](https://github.com/lawiis/StretchCTL/releases/latest):
+
+1. Download `StretchCTL-1.1.0-win64.zip` and extract it anywhere (no runtime needed).
+2. Add the folder to your `PATH` — optionally copy `stretchctl.exe` to `ctl.exe`
+   for a short trigger usable from any directory (see [INSTALL.md](INSTALL.md)).
+3. Run `ctl` — it opens the numbered resolution picker right away.
 
 ## Why StretchCTL?
 
