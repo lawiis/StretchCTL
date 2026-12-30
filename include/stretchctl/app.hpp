@@ -43,7 +43,7 @@ private:
     bool confirm_or_rollback(const BackupSnapshot& backup,
                              int timeout_sec,
                              bool non_interactive_yes,
-                             const Formatter& fmt,
+                             const std::string& prompt_subject,
                              OperationResult& out_rollback_result);
 
     int handle_info(const ParsedCommand& cmd, const Formatter& fmt);
@@ -55,6 +55,7 @@ private:
     int handle_backup(const ParsedCommand& cmd, const Formatter& fmt);
     int handle_restore(const ParsedCommand& cmd, const Formatter& fmt);
     int handle_monitor(const ParsedCommand& cmd, const Formatter& fmt);
+    int handle_gui(const ParsedCommand& cmd, const Formatter& fmt);
 };
 
 } // namespace stretchctl

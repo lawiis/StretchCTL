@@ -26,7 +26,8 @@ enum class CommandKind {
     Restore,
     MonitorList,
     MonitorSelect,
-    MonitorStatus
+    MonitorStatus,
+    Gui
 };
 
 struct ParsedCommand {
@@ -71,6 +72,10 @@ struct ParsedCommand {
 
     // Monitor subcommand
     std::string monitor_arg;
+
+    // Gui subcommand
+    int gui_port = 8765;
+    bool gui_no_browser = false;
 };
 
 struct ParseResult {

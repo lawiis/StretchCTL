@@ -26,17 +26,24 @@
 - **Zero Dependencies**: Single static `.exe` compiled with native Win32 & DXGI APIs. No Python, Node.js, or .NET runtime required.
 - **Scriptable**: Full `--json`, `--yes`, `--timeout`, and deterministic exit codes for automation.
 
+> **Tip** — copy the release exe to a `bin\ctl.exe` on your `PATH` to trigger
+> it as just `ctl` from any directory (see INSTALL.md).
+
 ## Quick Start
 
 ```powershell
+# 0. Beginner-friendly web GUI in your browser (Christmas-themed 🎄)
+stretchctl gui
+
 # 1. Inspect GPU, active monitor, current scaling, and highlighted modes
 stretchctl info
 
-# 2. List supported 4:3 resolutions
+# 2. List supported modes — run with NO arguments for the numbered picker
 stretchctl modes --aspect 4:3
 
-# 3. Apply 1280x960 stretched (prompts 15s to confirm; auto-reverts if not confirmed)
-stretchctl set 1280x960 --scaling full
+# 3. Apply by list number (no typing!) or by exact size
+stretchctl set 2                    # entry #2 from the modes list
+stretchctl set 1280x960 --scaling full   # manual form still works
 
 # 4. Apply immediately without prompt (useful in scripts)
 stretchctl set 1280x960 --scaling full --yes
@@ -49,10 +56,12 @@ stretchctl native --yes
 
 | Task | Command |
 | :--- | :--- |
+| **Open friendly web GUI (no typing)** | `stretchctl gui` |
 | Show system & display info | `stretchctl info` |
 | List all supported modes | `stretchctl modes` |
 | Filter modes by aspect ratio | `stretchctl modes --aspect 4:3` |
 | Set resolution + refresh rate | `stretchctl set 1440x1080@60` |
+| Apply a mode by its list number | `stretchctl modes` then `stretchctl set 2` |
 | Restore native resolution | `stretchctl native` |
 | Check or set scaling | `stretchctl scaling status` / `stretchctl scaling full` |
 | Save current setup as profile | `stretchctl profile save gaming` |

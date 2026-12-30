@@ -26,17 +26,24 @@
 - **Mandiri & Tanpa Dependensi**: Satu file `.exe` statis berbasis Win32 & DXGI API. Tidak perlu install Python, Node.js, atau .NET.
 - **Ramah Script**: Mendukung `--json`, `--yes`, `--timeout`, dan exit code yang konsisten untuk otomasi.
 
+> **Tips** — salin exe release ke `bin\ctl.exe` di `PATH` supaya cukup dipanggil
+> `ctl` dari folder mana pun (lihat INSTALL.md).
+
 ## Mulai Cepat
 
 ```powershell
+# 0. GUI di browser (paling ramah untuk yang tidak suka terminal)
+stretchctl gui
+
 # 1. Cek GPU, monitor aktif, status scaling, dan daftar resolusi utama
 stretchctl info
 
-# 2. Lihat daftar resolusi 4:3 yang didukung driver
+# 2. Lihat daftar mode — jalankan TANPA argumen untuk daftar bernomor
 stretchctl modes --aspect 4:3
 
-# 3. Terapkan 1280x960 stretched (tunggu konfirmasi 15 detik; otomatis batal jika tidak tekan Y)
-stretchctl set 1280x960 --scaling full
+# 3. Pakai nomor dari daftar (tanpa ngetik resolusi!) atau ketik manual
+stretchctl set 2                          # entri #2 di daftar modes
+stretchctl set 1280x960 --scaling full    # format manual tetap jalan
 
 # 4. Terapkan langsung tanpa konfirmasi (cocok untuk script)
 stretchctl set 1280x960 --scaling full --yes
@@ -49,10 +56,12 @@ stretchctl native --yes
 
 | Kebutuhan | Perintah |
 | :--- | :--- |
+| **Buka GUI web ramah pemula (bertema Natal 🎄)** | `stretchctl gui` |
 | Cek info sistem & layar | `stretchctl info` |
 | Lihat semua mode resolusi | `stretchctl modes` |
 | Filter rasio aspek | `stretchctl modes --aspect 4:3` |
 | Ubah resolusi + refresh rate | `stretchctl set 1440x1080@60` |
+| Terapkan mode lewat nomor daftar | `stretchctl modes` lalu `stretchctl set 2` |
 | Kembali ke resolusi native | `stretchctl native` |
 | Cek atau ubah mode scaling | `stretchctl scaling status` / `stretchctl scaling full` |
 | Simpan pengaturan jadi profil | `stretchctl profile save gaming` |

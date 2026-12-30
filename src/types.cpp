@@ -118,6 +118,38 @@ std::string format_aspect_ratio(std::uint32_t width, std::uint32_t height) {
     return std::to_string(aw) + ":" + std::to_string(ah);
 }
 
+std::vector<GroupedResolution> group_resolutions(const MonitorInfo& monitor,
+                                                 const std::string& aspect_filter) {
+    std::vector<GroupedResolution> out;
+    for (const auto& m : monitor.supported_modes) {
+        if (!aspect_filter.empty()) {
+            std::string ratio = to_lower(format_aspect_ratio(m.width, m.height));
+            if (ratio != to_lower(aspect_filter)) continue;
+        }
+        auto it = std::find_if(out.begin(), out.end(), [&](const GroupedResolution& g) {
+            return g.width == m.width && g.height == m.height;
+        });
+        if (it == out.end()) {
+            GroupedResolution g;
+            g.width = m.width;
+            g.height = m.height;
+            g.max_refresh_hz = m.refresh_hz;
+            g.refresh_hz_list.push_back(m.refresh_hz);
+            out.push_back(std::move(g));
+            continue;
+        }
+        it->max_refresh_hz = std::max(it->max_refresh_hz, m.refresh_hz);
+        if (std::find(it->refresh_hz_list.begin(), it->refresh_hz_list.end(), m.refresh_hz) ==
+            it->refresh_hz_list.end()) {
+            it->refresh_hz_list.push_back(m.refresh_hz);
+        }
+    }
+    for (auto& g : out) {
+        std::sort(g.refresh_hz_list.begin(), g.refresh_hz_list.end());
+    }
+    return out;
+}
+
 bool parse_resolution_string(const std::string& input,
                              std::uint32_t& out_width,
                              std::uint32_t& out_height,

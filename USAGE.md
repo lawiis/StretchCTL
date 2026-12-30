@@ -28,11 +28,17 @@ stretchctl info --monitor 1
 
 ```powershell
 # List grouped resolutions and supported refresh rates
-stretchctl modes
+stretchctl modes            # also the default when run with no arguments
 stretchctl modes --aspect 4:3
 stretchctl modes --all
 
-# Set resolution (interactive confirmation with auto-rollback)
+# Set resolution BY NUMBER from the modes list (fastest)
+stretchctl modes            # shows [1] 1920x1080, [2] 1440x1080, ...
+stretchctl set 2            # applies 1440x1080
+stretchctl set 2 60         # ...at 60 Hz
+stretchctl set 1 --aspect 4:3   # numbering follows the filtered list
+
+# Set resolution by exact size (manual form)
 stretchctl set 1280x960
 stretchctl set 1440x1080@60 --scaling full
 stretchctl set 1024x768 75 --yes
@@ -81,6 +87,10 @@ stretchctl restore --latest
 stretchctl restore bkp_20261207_120000_001_1
 ```
 
+Every `restore` also snapshots the CURRENT state first (pre-restore backup) and
+asks for confirmation, so a wrong restore can itself be undone. Use `--yes` in
+scripts.
+
 ### Multi-Monitor Management
 
 ```powershell
@@ -90,6 +100,18 @@ stretchctl monitor select DISPLAY2
 stretchctl monitor status
 stretchctl monitor status 1
 ```
+
+### Web GUI
+
+```powershell
+stretchctl gui                    # starts a localhost server and opens the browser
+stretchctl gui --port 9000        # custom port (default 8765; auto-increments if busy)
+stretchctl gui --no-browser       # server only, open the URL manually
+```
+
+The GUI binds to `127.0.0.1` only (never exposed to the network) and provides the same
+safety model as the CLI: every change creates an automatic backup and starts a
+keep/revert countdown that reverts the display if not confirmed.
 
 ## Exit Codes
 

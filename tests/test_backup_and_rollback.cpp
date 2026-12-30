@@ -42,9 +42,15 @@ TEST_CASE("Automatic backup and rollback when user declines confirmation") {
     EXPECT_EQ(mock.monitors[0].current_width, 1280u);
     EXPECT_EQ(mock.monitors[0].current_height, 960u);
 
-    // Restore --latest returns to 1920x1080
-    rc = app.run({"restore", "--latest"});
+    // Restore --latest with --yes returns to 1920x1080
+    rc = app.run({"restore", "--latest", "--yes"});
     EXPECT_EQ(rc, static_cast<int>(ExitCode::Success));
+    EXPECT_EQ(mock.monitors[0].current_width, 1920u);
+    EXPECT_EQ(mock.monitors[0].current_height, 1080u);
+
+    // Restore asks for confirmation; declining reverts via pre-restore snapshot
+    rc = app.run({"restore", "--latest"});
+    EXPECT_EQ(rc, static_cast<int>(ExitCode::RolledBack));
     EXPECT_EQ(mock.monitors[0].current_width, 1920u);
     EXPECT_EQ(mock.monitors[0].current_height, 1080u);
 

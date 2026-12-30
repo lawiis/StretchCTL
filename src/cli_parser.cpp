@@ -171,6 +171,19 @@ ParseResult CliParser::parse(const std::vector<std::string>& args) {
                 return res;
             }
             cmd.backup_note = args[++i];
+        } else if (a == "--port") {
+            if (i + 1 >= args.size()) {
+                res.error_message = "Option '--port' requires a TCP port number.";
+                return res;
+            }
+            int port = 0;
+            if (!parse_positive_int(args[++i], port) || port < 1 || port > 65535) {
+                res.error_message = "Invalid --port value. Must be between 1 and 65535.";
+                return res;
+            }
+            cmd.gui_port = port;
+        } else if (a == "--no-browser") {
+            cmd.gui_no_browser = true;
         } else if (!a.empty() && a[0] == '-') {
             res.error_message = "Unknown option '" + a + "'. Run 'stretchctl --help' for usage.";
             return res;
@@ -195,7 +208,7 @@ ParseResult CliParser::parse(const std::vector<std::string>& args) {
     }
 
     if (pos.empty()) {
-        cmd.kind = CommandKind::Info;
+        cmd.kind = CommandKind::Modes;
         res.ok = true;
         res.command = std::move(cmd);
         return res;
@@ -247,7 +260,8 @@ ParseResult CliParser::parse(const std::vector<std::string>& args) {
     }
     if (top == "set") {
         if (pos.size() < 2) {
-            res.error_message = "'set' requires a resolution (e.g. 'stretchctl set 1280x960').";
+            res.error_message = "'set' requires a resolution (e.g. 'stretchctl set 1280x960') "
+                                "or a mode number from 'stretchctl modes' (e.g. 'stretchctl set 2').";
             return res;
         }
         cmd.kind = CommandKind::Set;
@@ -416,7 +430,18 @@ ParseResult CliParser::parse(const std::vector<std::string>& args) {
         return res;
     }
 
-    std::string sug = suggest_command(top, {"info", "modes", "set", "native", "scaling", "profile", "backup", "restore", "monitor", "help", "version"});
+    if (top == "gui") {
+        if (pos.size() > 1) {
+            res.error_message = "'gui' takes no positional arguments. Use --port or --no-browser.";
+            return res;
+        }
+        cmd.kind = CommandKind::Gui;
+        res.ok = true;
+        res.command = std::move(cmd);
+        return res;
+    }
+
+    std::string sug = suggest_command(top, {"info", "modes", "set", "native", "scaling", "profile", "backup", "restore", "monitor", "gui", "help", "version"});
     res.error_message = "Unknown command '" + pos[0] + "'.";
     res.suggestion = sug;
     return res;

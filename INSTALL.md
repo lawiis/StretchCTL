@@ -24,6 +24,24 @@
 
 Copy `build\release\stretchctl.exe` anywhere on your `PATH`.
 
+## Option 3: Short `ctl` Trigger (this repository)
+
+The repository ships a `bin\` folder so the tool can be called as `ctl` from any
+directory:
+
+1. `bin\ctl.exe` is a copy of the release build. Refresh it after each rebuild:
+   ```powershell
+   Copy-Item build\release\stretchctl.exe bin\ctl.exe -Force
+   ```
+2. Add `D:\stretchCTL\bin` (or your checkout path) to your user `PATH`:
+   ```powershell
+   $p = [Environment]::GetEnvironmentVariable("Path", "User")
+   if ($p -notlike "*\stretchCTL\bin*") {
+     [Environment]::SetEnvironmentVariable("Path", "$p;D:\stretchCTL\bin", "User")
+   }
+   ```
+3. Open a **new** terminal, then: `ctl modes`, `ctl set 2`, `ctl info`.
+
 ## Application Data Directory
 
 On first run, StretchCTL automatically initializes its workspace under `%LOCALAPPDATA%\StretchCTL\`:

@@ -1,11 +1,24 @@
 #include "stretchctl/app.hpp"
+#include "stretchctl/gui_server.hpp"
 #include "stretchctl/scaling_advisor.hpp"
 
+#include <algorithm>
+#include <atomic>
+#include <cctype>
+#include <csignal>
 #include <iostream>
 
 namespace stretchctl {
 
 namespace {
+
+std::atomic<GuiServer*> g_gui_server{nullptr};
+
+void on_sigint(int) {
+    if (auto* srv = g_gui_server.load()) {
+        srv->stop();
+    }
+}
 
 int to_int(ExitCode code) {
     return static_cast<int>(code);
@@ -85,6 +98,7 @@ int Application::run(const std::vector<std::string>& args) {
         case CommandKind::MonitorList:
         case CommandKind::MonitorSelect:
         case CommandKind::MonitorStatus: return handle_monitor(cmd, fmt);
+        case CommandKind::Gui:           return handle_gui(cmd, fmt);
         default:
             fmt.print_help();
             return to_int(ExitCode::Success);
@@ -124,19 +138,20 @@ std::optional<MonitorInfo> Application::pick_target_monitor(const std::vector<Mo
 bool Application::confirm_or_rollback(const BackupSnapshot& backup,
                                       int timeout_sec,
                                       bool non_interactive_yes,
-                                      const Formatter& /*fmt*/,
+                                      const std::string& prompt_subject,
                                       OperationResult& out_rollback_result) {
     if (non_interactive_yes) {
         return true;
     }
 
     bool confirmed = false;
+    std::string subject = prompt_subject;
     if (confirm_cb_) {
         confirmed = confirm_cb_(timeout_sec, non_interactive_yes);
     } else {
         std::cout << "\n";
-        confirmed = BackupManager::wait_for_user_confirmation(timeout_sec, false, [](int remaining) {
-            std::cout << "\r  Keep this display configuration? Press [Y/Enter] to confirm, [N/Esc] to revert ("
+        confirmed = BackupManager::wait_for_user_confirmation(timeout_sec, false, [&subject](int remaining) {
+            std::cout << "\r  Keep " << subject << "? [Y/Enter] confirm, [N/Esc] revert ("
                       << remaining << "s)...   " << std::flush;
         });
         std::cout << "\n";
@@ -184,18 +199,6 @@ int Application::handle_modes(const ParsedCommand& cmd, const Formatter& fmt) {
 }
 
 int Application::handle_set(const ParsedCommand& cmd, const Formatter& fmt) {
-    std::uint32_t width = 0;
-    std::uint32_t height = 0;
-    std::optional<std::uint32_t> inline_hz;
-    std::string parse_err;
-
-    if (!parse_resolution_string(cmd.resolution_arg, width, height, inline_hz, parse_err)) {
-        fmt.print_error(parse_err);
-        return to_int(ExitCode::InvalidUsage);
-    }
-
-    std::optional<std::uint32_t> target_hz = cmd.refresh_hz.has_value() ? cmd.refresh_hz : inline_hz;
-
     std::vector<MonitorInfo> monitors;
     std::string err;
     if (!backend_.enumerate_monitors(monitors, err)) {
@@ -207,6 +210,45 @@ int Application::handle_set(const ParsedCommand& cmd, const Formatter& fmt) {
     auto target = pick_target_monitor(monitors, cmd, fmt, ec);
     if (!target.has_value()) return ec;
 
+    std::uint32_t width = 0;
+    std::uint32_t height = 0;
+    std::optional<std::uint32_t> inline_hz;
+    std::string parse_err;
+
+    const std::string& res_arg = cmd.resolution_arg;
+    bool is_index = !res_arg.empty() &&
+                    std::all_of(res_arg.begin(), res_arg.end(),
+                                [](unsigned char c) { return std::isdigit(c) != 0; });
+
+    if (is_index) {
+        // Numbers must match the visible 'ctl modes' list (same grouping + aspect filter)
+        auto groups = group_resolutions(*target, cmd.modes_aspect_filter);
+
+        std::size_t idx = 0;
+        try {
+            idx = std::stoul(res_arg);
+        } catch (...) {
+            idx = 0;
+        }
+        if (idx < 1 || idx > groups.size()) {
+            fmt.print_error("Mode index " + res_arg + " is out of range. This monitor lists " +
+                            std::to_string(groups.size()) +
+                            " resolutions. Run 'ctl modes' to see the numbered list.");
+            return to_int(ExitCode::InvalidUsage);
+        }
+        width = groups[idx - 1].width;
+        height = groups[idx - 1].height;
+        if (!cmd.json_output) {
+            fmt.print_note("Mode #" + std::to_string(idx) + "  ->  " +
+                           std::to_string(width) + "x" + std::to_string(height));
+        }
+    } else if (!parse_resolution_string(res_arg, width, height, inline_hz, parse_err)) {
+        fmt.print_error(parse_err);
+        return to_int(ExitCode::InvalidUsage);
+    }
+
+    std::optional<std::uint32_t> target_hz = cmd.refresh_hz.has_value() ? cmd.refresh_hz : inline_hz;
+
     // Validate before backing up or changing anything
     OperationResult val = backend_.validate_mode(*target, width, height, target_hz);
     if (!val.success) {
@@ -216,7 +258,8 @@ int Application::handle_set(const ParsedCommand& cmd, const Formatter& fmt) {
     }
 
     // Automatic backup before applying changes
-    BackupSnapshot snap = BackupManager::capture_snapshot(monitors, "Auto-backup before set " + cmd.resolution_arg);
+    BackupSnapshot snap = BackupManager::capture_snapshot(
+        monitors, "Auto-backup before set " + std::to_string(width) + "x" + std::to_string(height));
     if (config_.auto_backup) {
         std::string bkp_err;
         if (!backup_mgr_.save(snap, bkp_err)) {
@@ -235,32 +278,13 @@ int Application::handle_set(const ParsedCommand& cmd, const Formatter& fmt) {
 
     logger_.info("Applied mode: " + res.message);
 
-    // Check if confirmation is required
     int timeout_sec = cmd.timeout_sec.value_or(config_.confirm_timeout_sec);
-    bool skip_prompt = cmd.non_interactive_yes;
-    if (!skip_prompt && cmd.json_output && !confirm_cb_) {
-        // In JSON non-interactive pipelines without --yes, keep safe rollback behavior if stdin has no 'y'
-    }
-
-    if (!skip_prompt) {
+    if (!cmd.non_interactive_yes) {
         if (!cmd.json_output) {
             fmt.print_operation_result(res);
         }
         OperationResult rb_res;
-        bool confirmed = false;
-        if (confirm_cb_) {
-            confirmed = confirm_cb_(timeout_sec, false);
-        } else {
-            confirmed = BackupManager::wait_for_user_confirmation(timeout_sec, false, [](int rem) {
-                std::cout << "\r  Keep this display configuration? [Y/Enter] confirm, [N/Esc] revert ("
-                          << rem << "s)...   " << std::flush;
-            });
-            std::cout << "\n";
-        }
-
-        if (!confirmed) {
-            logger_.warn("Resolution change not confirmed; reverting to backup " + snap.id);
-            rb_res = backend_.restore_snapshot(snap.monitors);
+        if (!confirm_or_rollback(snap, timeout_sec, false, "this display configuration", rb_res)) {
             OperationResult final_res;
             final_res.success = false;
             final_res.verified = rb_res.verified;
@@ -300,9 +324,10 @@ int Application::handle_native(const ParsedCommand& cmd, const Formatter& fmt) {
         backup_mgr_.save(snap, bkp_err);
     }
 
-    std::optional<std::uint32_t> hz = target->native_refresh_hz > 0
-                                          ? std::optional<std::uint32_t>(target->native_refresh_hz)
-                                          : std::nullopt;
+    std::optional<std::uint32_t> hz = cmd.refresh_hz;
+    if (!hz.has_value() && target->native_refresh_hz > 0) {
+        hz = std::optional<std::uint32_t>(target->native_refresh_hz);
+    }
     OperationResult res = backend_.apply_mode(*target, target->native_width, target->native_height, hz, std::nullopt);
     if (!res.success && hz.has_value()) {
         // Retry without forcing native_refresh_hz in case EDID vs driver Hz differs slightly
@@ -317,15 +342,8 @@ int Application::handle_native(const ParsedCommand& cmd, const Formatter& fmt) {
     if (!cmd.non_interactive_yes) {
         if (!cmd.json_output) fmt.print_operation_result(res);
         int timeout_sec = cmd.timeout_sec.value_or(config_.confirm_timeout_sec);
-        bool confirmed = confirm_cb_
-                             ? confirm_cb_(timeout_sec, false)
-                             : BackupManager::wait_for_user_confirmation(timeout_sec, false, [](int rem) {
-                                   std::cout << "\r  Keep native resolution? [Y/Enter] confirm, [N/Esc] revert ("
-                                             << rem << "s)...   " << std::flush;
-                               });
-        if (!confirm_cb_) std::cout << "\n";
-        if (!confirmed) {
-            OperationResult rb = backend_.restore_snapshot(snap.monitors);
+        OperationResult rb;
+        if (!confirm_or_rollback(snap, timeout_sec, false, "native resolution", rb)) {
             OperationResult final_res;
             final_res.exit_code = ExitCode::RolledBack;
             final_res.message = "Native resolution change reverted.";
@@ -581,12 +599,43 @@ int Application::handle_restore(const ParsedCommand& cmd, const Formatter& fmt) 
         return to_int(ExitCode::NotFound);
     }
 
+    // Safety net: snapshot current state first so a bad restore can itself be undone
+    std::vector<MonitorInfo> monitors;
+    if (!backend_.enumerate_monitors(monitors, err)) {
+        fmt.print_error(err);
+        return to_int(ExitCode::GeneralError);
+    }
+    BackupSnapshot pre = BackupManager::capture_snapshot(
+        monitors, "Auto-backup before restore " + target_snap.id);
+    std::string bkp_err;
+    if (!backup_mgr_.save(pre, bkp_err)) {
+        logger_.warn("Failed to persist pre-restore backup: " + bkp_err);
+    } else {
+        logger_.info("Saved pre-restore backup " + pre.id);
+    }
+
     OperationResult res = backend_.restore_snapshot(target_snap.monitors);
     if (res.success) {
         res.message = "Restored backup '" + target_snap.id + "'. " + res.message;
+        res.details = "Pre-restore snapshot: " + pre.id + " (undo with: stretchctl restore " + pre.id + ")";
         logger_.info(res.message);
     } else {
         logger_.error("Restore failed: " + res.message);
+    }
+
+    if (res.success && !cmd.non_interactive_yes) {
+        if (!cmd.json_output) fmt.print_operation_result(res);
+        int timeout_sec = cmd.timeout_sec.value_or(config_.confirm_timeout_sec);
+        OperationResult rb;
+        if (!confirm_or_rollback(pre, timeout_sec, false, "restored configuration", rb)) {
+            OperationResult final_res;
+            final_res.exit_code = ExitCode::RolledBack;
+            final_res.message = "Restore reverted to previous configuration.";
+            final_res.details = rb.success ? ("Re-applied pre-restore snapshot (" + pre.id + ").")
+                                           : ("Revert warning: " + rb.message);
+            fmt.print_operation_result(final_res);
+            return to_int(ExitCode::RolledBack);
+        }
     }
     fmt.print_operation_result(res);
     return to_int(res.exit_code);
@@ -641,6 +690,28 @@ int Application::handle_monitor(const ParsedCommand& cmd, const Formatter& fmt) 
     }
 
     return to_int(ExitCode::InvalidUsage);
+}
+
+int Application::handle_gui(const ParsedCommand& cmd, const Formatter& fmt) {
+    if (cmd.json_output) {
+        fmt.print_error("'gui' does not support --json output.");
+        return to_int(ExitCode::InvalidUsage);
+    }
+
+    GuiServer server(paths_, backend_, config_mgr_, profile_mgr_, backup_mgr_, config_, logger_);
+    g_gui_server.store(&server);
+    std::signal(SIGINT, on_sigint);
+
+    int rc = server.serve(cmd.gui_port, !cmd.gui_no_browser);
+
+    g_gui_server.store(nullptr);
+    std::signal(SIGINT, SIG_DFL);
+
+    if (rc != 0) {
+        fmt.print_error("Failed to start the GUI server (port busy or socket error). Try: stretchctl gui --port 9000");
+        return to_int(ExitCode::GeneralError);
+    }
+    return to_int(ExitCode::Success);
 }
 
 } // namespace stretchctl

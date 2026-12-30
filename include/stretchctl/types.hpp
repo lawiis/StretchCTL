@@ -101,6 +101,13 @@ struct MonitorInfo {
     std::vector<DisplayMode> supported_modes;
 };
 
+struct GroupedResolution {
+    std::uint32_t width = 0;
+    std::uint32_t height = 0;
+    std::uint32_t max_refresh_hz = 0;
+    std::vector<std::uint32_t> refresh_hz_list; // unique, ascending
+};
+
 struct OperationResult {
     bool success = false;
     bool unsupported = false;
@@ -159,6 +166,8 @@ std::optional<ScalingMode> parse_scaling_mode(const std::string& text);
 std::optional<Orientation> parse_orientation(int degrees);
 
 std::string format_aspect_ratio(std::uint32_t width, std::uint32_t height);
+std::vector<GroupedResolution> group_resolutions(const MonitorInfo& monitor,
+                                                 const std::string& aspect_filter = "");
 bool parse_resolution_string(const std::string& input,
                              std::uint32_t& out_width,
                              std::uint32_t& out_height,

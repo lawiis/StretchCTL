@@ -25,6 +25,7 @@ add_library(stretchctl_core STATIC
     src/backup_manager.cpp
     src/cli_parser.cpp
     src/formatter.cpp
+    src/gui_server.cpp
     src/app.cpp
 )
 
@@ -58,6 +59,7 @@ if(WIN32)
             dxgi
             advapi32
             shell32
+            ws2_32
     )
 endif()
 
@@ -80,6 +82,7 @@ if(STRETCHCTL_BUILD_TESTS)
         tests/test_json_and_profiles.cpp
         tests/test_backup_and_rollback.cpp
         tests/test_cli_parser.cpp
+        tests/test_mode_index.cpp
         tests/test_unsupported_ops.cpp
     )
 
